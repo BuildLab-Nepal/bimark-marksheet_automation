@@ -16,19 +16,19 @@ from marksheets.services.pdf_generator import PDFGenerationError
 
 
 SUBJECTS = [
-    "English",
-    "Mathematics",
-    "Science",
-    "Computer Science",
-    "Social Studies",
+    "Introduction to Database",
+    "Digital Thinking and Innovation",
+    "Introduction to Networking",
+    "Python Programming",
+    "System Software and Computing Concepts",
 ]
 
 
-def marks_workbook(rows, apu_column="Roll Number"):
+def marks_workbook(rows, apu_column="APU Number"):
     buffer = BytesIO()
     frame = pd.DataFrame(rows)
-    if apu_column != "Roll Number":
-        frame = frame.rename(columns={"Roll Number": apu_column})
+    if apu_column != "APU Number":
+        frame = frame.rename(columns={"APU Number": apu_column})
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
         frame.to_excel(writer, sheet_name="Marks", index=False)
     return SimpleUploadedFile(
@@ -38,11 +38,11 @@ def marks_workbook(rows, apu_column="Roll Number"):
     )
 
 
-def student(name="Asha", apu="S001", email="asha@example.com", marks=None):
+def student(name="Asha", apu="NP001", email="asha@example.com", marks=None):
     marks = marks or [20, 21, 22, 23, 24]
     row = {
         "Student Name": name,
-        "Roll Number": apu,
+        "APU Number": apu,
         "Email": email,
         "Semester": "1",
         "Intake": "Spring 2025",
@@ -65,11 +65,11 @@ class MarksheetApiTests(APITestCase):
 
     def payload(self, rows=None, **overrides):
         data = {
-            "sender_email": "results@example.com",
+            "sender_email": "results@gmail.com",
             "app_password": "abcd efgh ijkl mnop",
             "subject": "Result for {{ student name }}",
             "message": "Hello {{ student name }}, your total is {{ total }}.",
-            "signature": "Sample College",
+            "signature": "Techspire College",
             "file": marks_workbook(rows or [student()]),
         }
         data.update(overrides)
@@ -77,7 +77,7 @@ class MarksheetApiTests(APITestCase):
 
     @patch("marksheets.services.email_sender.smtplib.SMTP_SSL")
     def test_preview_returns_email_and_marksheet_data_without_sending(self, smtp_ssl):
-        payload = self.payload(rows=[student(), student("Bikash", "S002", "asha@example.com")])
+        payload = self.payload(rows=[student(), student("Bikash", "NP002", "asha@example.com")])
         payload.pop("app_password")
         response = self.client.post("/api/marksheets/preview/", payload, format="multipart")
 
@@ -95,7 +95,7 @@ class MarksheetApiTests(APITestCase):
     @patch("marksheets.services.document_store.generate_marksheet_pdf", return_value=b"%PDF-test")
     @patch("marksheets.services.email_sender.smtplib.SMTP_SSL")
     def test_send_personalizes_each_email_and_attaches_own_pdf(self, smtp_ssl, generate_pdf):
-        rows = [student(), student("Bikash", "S002", "bikash@example.com", [16, 17, 18, 19, 20])]
+        rows = [student(), student("Bikash", "NP002", "bikash@example.com", [16, 17, 18, 19, 20])]
         response = self.client.post("/api/marksheets/send/", self.payload(rows=rows), format="multipart")
 
         self.assertEqual(response.status_code, 200, response.data)
@@ -103,8 +103,8 @@ class MarksheetApiTests(APITestCase):
         messages = [call.args[0] for call in smtp_ssl.return_value.send_message.call_args_list]
         self.assertEqual([message["Subject"] for message in messages], ["Result for Asha", "Result for Bikash"])
         self.assertEqual([message["To"] for message in messages], ["asha@example.com", "bikash@example.com"])
-        self.assertEqual(messages[0].get_payload()[1].get_filename(), "S001_Asha.pdf")
-        self.assertEqual(messages[1].get_payload()[1].get_filename(), "S002_Bikash.pdf")
+        self.assertEqual(messages[0].get_payload()[1].get_filename(), "NP001_Asha.pdf")
+        self.assertEqual(messages[1].get_payload()[1].get_filename(), "NP002_Bikash.pdf")
         self.assertEqual(generate_pdf.call_count, 2)
         self.assertEqual(MarksheetLog.objects.filter(status=MarksheetLog.Status.SENT).count(), 2)
 
@@ -162,25 +162,25 @@ class MarksheetApiTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         workbook = pd.read_excel(BytesIO(response.content), sheet_name="Marks")
         self.assertIn("Student Name", workbook.columns)
-        self.assertIn("Roll Number", workbook.columns)
-        self.assertIn("Computer Science", workbook.columns)
+        self.assertIn("APU Number", workbook.columns)
+        self.assertIn("Python Programming", workbook.columns)
 
     @patch("marksheets.services.document_store.generate_marksheet_pdf", return_value=b"%PDF-prepared")
     def test_prepare_creates_downloadable_zip_and_records_filenames(self, generate_pdf):
         with tempfile.TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
-            payload = self.payload(rows=[student(), student("Bikash", "S002", "bikash@example.com")])
+            payload = self.payload(rows=[student(), student("Bikash", "NP002", "bikash@example.com")])
             payload.pop("app_password")
             response = self.client.post("/api/marksheets/prepare/", payload, format="multipart")
 
             self.assertEqual(response.status_code, 200, response.data)
             self.assertEqual(response.data["prepared_count"], 2)
-            self.assertEqual(response.data["rows"][0]["marksheet_filename"], "S001_Asha.pdf")
+            self.assertEqual(response.data["rows"][0]["marksheet_filename"], "NP001_Asha.pdf")
             batch_id = response.data["batch_id"]
             zip_response = self.client.get(f"/api/marksheets/{batch_id}/download-pdfs/")
             self.assertEqual(zip_response.status_code, 200)
             with ZipFile(BytesIO(zip_response.content)) as archive:
-                self.assertEqual(sorted(archive.namelist()), ["S001_Asha.pdf", "S002_Bikash.pdf"])
-                self.assertEqual(archive.read("S001_Asha.pdf"), b"%PDF-prepared")
+                self.assertEqual(sorted(archive.namelist()), ["NP001_Asha.pdf", "NP002_Bikash.pdf"])
+                self.assertEqual(archive.read("NP001_Asha.pdf"), b"%PDF-prepared")
 
     @patch(
         "marksheets.services.document_store.generate_marksheet_pdf",
@@ -195,18 +195,18 @@ class MarksheetApiTests(APITestCase):
             old_path = Path(first_log.marksheet_file.path)
             self.assertTrue(old_path.exists())
 
-            second_payload = self.payload(rows=[student("Asha", "S001", "new@example.com")])
+            second_payload = self.payload(rows=[student("Asha", "NP001", "new@example.com")])
             second_payload.pop("app_password")
             second_response = self.client.post("/api/marksheets/prepare/", second_payload, format="multipart")
             first_log.refresh_from_db()
             second_log = MarksheetLog.objects.get(batch_id=second_response.data["batch_id"])
 
             self.assertFalse(first_log.marksheet_file)
-            self.assertEqual(first_log.marksheet_filename, "S001_Asha.pdf")
+            self.assertEqual(first_log.marksheet_filename, "NP001_Asha.pdf")
             self.assertEqual(old_path.read_bytes(), b"%PDF-replaced")
             self.assertTrue(Path(second_log.marksheet_file.path).exists())
 
-            third_payload = self.payload(rows=[student("Asha", "S999", "third@example.com")])
+            third_payload = self.payload(rows=[student("Asha", "NP999", "third@example.com")])
             third_payload.pop("app_password")
             third_response = self.client.post("/api/marksheets/prepare/", third_payload, format="multipart")
             second_log.refresh_from_db()
@@ -231,19 +231,19 @@ class MarksheetApiTests(APITestCase):
             self.assertEqual(response.status_code, 200, response.data)
             message = smtp_ssl.return_value.send_message.call_args.args[0]
             attachment = list(message.iter_attachments())[0]
-            self.assertEqual(attachment.get_filename(), "S001_Asha.pdf")
+            self.assertEqual(attachment.get_filename(), "NP001_Asha.pdf")
             self.assertEqual(attachment.get_payload(decode=True), b"%PDF-prepared")
             log_response = self.client.get(response.data["download_url"])
             log_text = log_response.content.decode("utf-8-sig")
             self.assertIn("marksheet_filename", log_text)
-            self.assertIn("S001_Asha.pdf", log_text)
+            self.assertIn("NP001_Asha.pdf", log_text)
 
-    def test_alternative_student_id_heading_is_accepted(self):
-        payload = self.payload(file=marks_workbook([student()], apu_column="Roll No"))
+    def test_apu_roll_no_alias_is_accepted(self):
+        payload = self.payload(file=marks_workbook([student()], apu_column="APU Roll No"))
         payload.pop("app_password")
         response = self.client.post("/api/marksheets/preview/", payload, format="multipart")
         self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(response.data["rows"][0]["apu_number"], "S001")
+        self.assertEqual(response.data["rows"][0]["apu_number"], "NP001")
 
     def test_out_of_range_mark_is_invalid_and_not_sendable(self):
         payload = self.payload(rows=[student(marks=[31, 20, 20, 20, 20])])
@@ -263,41 +263,3 @@ class MarksheetApiTests(APITestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data["code"], "INVALID_TEMPLATE")
         self.assertFalse(MarksheetBatch.objects.exists())
-
-    @override_settings(
-        MARKSHEET_INSTITUTION_NAME="Example Academy",
-        MARKSHEET_TITLE="Final Result",
-        MARKSHEET_STUDENT_ID_COLUMNS=["Campus ID", "Campus No"],
-        MARKSHEET_SUBJECTS=["Art", "Music"],
-        MARKSHEET_PASS_MARK=40,
-        MARKSHEET_MAX_MARK=100,
-    )
-    def test_institution_settings_control_columns_marks_and_branding(self):
-        def preview(art, music):
-            row = {"Student Name": "Asha", "Campus No": "C1", "Email": "asha@example.com", "Art": art, "Music": music}
-            payload = self.payload(file=marks_workbook([row]), subject="{{ campus id }}")
-            payload.pop("app_password")
-            response = self.client.post("/api/marksheets/preview/", payload, format="multipart")
-            self.assertEqual(response.status_code, 200, response.data)
-            return response.data
-
-        passed = preview(40, 95)
-        self.assertEqual(passed["rendered_subject"], "C1")
-        self.assertEqual(passed["rows"][0]["marksheet"]["result"], "Pass")
-        self.assertEqual(passed["rows"][0]["marksheet"]["total"], "135")
-        self.assertEqual(passed["branding"]["institution_name"], "Example Academy")
-        self.assertEqual(passed["branding"]["title"], "Final Result")
-        self.assertEqual(passed["branding"]["student_id_label"], "Campus ID")
-        self.assertTrue(passed["branding"]["logo_uri"].startswith("data:image/png;base64,"))
-        self.assertEqual(preview(39, 95)["rows"][0]["marksheet"]["result"], "Fail")
-        rejected = preview(101, 95)["rows"][0]
-        self.assertEqual(rejected["status"], "INVALID")
-        self.assertIn("between 0 and 100", rejected["error_message"])
-
-    def test_demo_workbook_can_be_uploaded_unchanged(self):
-        demo = self.client.get("/api/marksheets/demo/")
-        payload = self.payload(file=SimpleUploadedFile("demo.xlsx", demo.content))
-        payload.pop("app_password")
-        response = self.client.post("/api/marksheets/preview/", payload, format="multipart")
-        self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(response.data["sendable_count"], 1)

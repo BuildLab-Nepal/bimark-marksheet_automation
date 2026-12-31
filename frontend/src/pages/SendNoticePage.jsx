@@ -155,7 +155,7 @@ export default function SendNoticePage({ user, onLogout, onChangeWorkflow }) {
               <div className="two-column">
                 <label className="field">
                   <span>Sender email</span>
-                  <input type="email" name="senderEmail" placeholder="school.notice@example.com" value={form.senderEmail} onChange={updateField} disabled={previewing} required />
+                  <input type="email" name="senderEmail" placeholder="school.notice@gmail.com" value={form.senderEmail} onChange={updateField} disabled={previewing} required />
                   <small>Use the email account connected to your Gmail App Password.</small>
                 </label>
                 <label className="field">

@@ -23,13 +23,13 @@ function statusLabel(status) {
 }
 
 
-function MarksheetDocument({ data, branding }) {
+function MarksheetDocument({ data }) {
   return (
     <article className="marksheet-document">
-      <img className="marksheet-preview-logo" src={branding.logo_uri} alt={branding.institution_name} />
-      <h3>{branding.title}</h3>
+      <img className="marksheet-preview-logo" src="/marksheet-assets/marksheet_logo.png" alt="Techspire College" />
+      <h3>Result Mid Term</h3>
       <div className="marksheet-student-grid">
-        <div><p><strong>Name:</strong> {data.student_name}</p><p><strong>{branding.student_id_label}:</strong> {data.apu_number}</p></div>
+        <div><p><strong>Name:</strong> {data.student_name}</p><p><strong>APU Roll No:</strong> {data.apu_number}</p></div>
         <div><p><strong>Semester:</strong> {data.semester}</p><p><strong>Intake:</strong> {data.intake}</p></div>
       </div>
       <table className="marksheet-preview-table">
@@ -40,7 +40,7 @@ function MarksheetDocument({ data, branding }) {
         </tbody>
       </table>
       <p className="marksheet-result"><strong>Result:</strong> {data.result}</p>
-      <div className="marksheet-signature"><img src={branding.signature_uri} alt="Authorized signature" /><div>{branding.signatory}</div></div>
+      <div className="marksheet-signature"><img src="/marksheet-assets/signature.png" alt="Authorized signature" /><div>Examination Department</div></div>
     </article>
   );
 }
@@ -89,7 +89,7 @@ export default function MarksheetPreview({ preview, sending, error, onBack, onCo
             <div className="email-body">{body}</div>
           </article>
         </div>
-        <div className="preview-section"><h2>PDF marksheet preview</h2><div className="marksheet-document-wrap"><MarksheetDocument branding={preview.branding} data={selectedRow?.marksheet || {}} /></div></div>
+        <div className="preview-section"><h2>PDF marksheet preview</h2><div className="marksheet-document-wrap"><MarksheetDocument data={selectedRow?.marksheet || {}} /></div></div>
       </div>
 
       <div className="preview-section">
@@ -99,7 +99,7 @@ export default function MarksheetPreview({ preview, sending, error, onBack, onCo
         </div>
         <div className="recipient-table-wrap" tabIndex="0" aria-label="Scrollable marksheet student list">
           <table className="recipient-table personalized-table">
-            <thead><tr><th>Row</th><th>{preview.branding.student_id_label}</th><th>Student</th><th>Email</th><th>PDF filename</th><th>Total</th><th>Result</th><th>Verification</th></tr></thead>
+            <thead><tr><th>Row</th><th>APU Number</th><th>Student</th><th>Email</th><th>PDF filename</th><th>Total</th><th>Result</th><th>Verification</th></tr></thead>
             <tbody>{preview.rows.map((row) => <tr key={`${row.row_number}-${row.apu_number}`}><td>{row.row_number}</td><td>{row.apu_number || <em>Blank</em>}</td><td>{row.student_name || <em>Blank</em>}</td><td>{row.recipient_email || <em>Blank</em>}</td><td>{row.marksheet_filename || <em>Not generated</em>}</td><td>{row.marksheet.total}</td><td>{row.marksheet.result}</td><td><span className={`row-status row-status-${row.status.toLowerCase().replace("_", "-")}`}>{statusLabel(row.status)}</span>{row.error_message && <small>{row.error_message}</small>}</td></tr>)}</tbody>
           </table>
         </div>

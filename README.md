@@ -92,12 +92,12 @@ are one click away on both screens.
 <tr>
 <td width="50%" valign="top">
 
-<h3>03 / Make It Yours</h3>
+<h3>03 / Write It Once</h3>
 
-![Configurable](https://img.shields.io/badge/CONFIGURABLE-7952B3?style=flat-square)
+![Personalized](https://img.shields.io/badge/PERSONALIZED-7952B3?style=flat-square)
 
-Set your own logo, signature, subjects and pass mark
-in one settings file.
+Write one message, and each student gets it with
+their own details filled in.
 
 </td>
 <td width="50%" valign="top">
@@ -287,25 +287,19 @@ Password when you compose a batch, not your normal Gmail password.
 
 ## Set Up Your Institution
 
-Change these values in `.env`, then load it again and restart the backend.
-The defaults are samples.
+The marksheet is set up for Techspire College. To use it for another institution,
+edit these files:
 
-| Setting | What it controls |
+| What to change | Where |
 | :--- | :--- |
-| `MARKSHEET_INSTITUTION_NAME` | Name used as the logo's text description |
-| `MARKSHEET_LOGO_PATH` | Full path to the wide logo image at the top of the marksheet |
-| `MARKSHEET_SIGNATURE_PATH` | Full path to a square signature image with a transparent background |
-| `MARKSHEET_SIGNATORY` | Text under the signature |
-| `MARKSHEET_TITLE` | Heading, such as "Result Mid Term" |
-| `MARKSHEET_STUDENT_ID_COLUMNS` | Accepted headings for the student ID; the first is shown on the marksheet |
-| `MARKSHEET_SUBJECTS` | Subjects, in the order they appear |
-| `MARKSHEET_PASS_MARK` | Lowest passing mark in each subject |
-| `MARKSHEET_MAX_MARK` | Highest mark allowed in each subject |
-| `MARKSHEET_DEFAULT_SEMESTER`, `MARKSHEET_DEFAULT_INTAKE` | Used when the workbook leaves them blank |
+| Subjects, pass mark, default semester and intake | `backend/marksheets/services/excel_reader.py` |
+| Heading, college name and signatory | `backend/marksheets/templates/marksheets/marksheet.html` |
+| Logo and signature in the PDF | `backend/marksheets/templates/marksheets/assets/` |
+| Logo and signature in the preview | `frontend/public/marksheet-assets/` |
+| Heading and text in the preview | `frontend/src/components/MarksheetPreview.jsx` |
+| Columns in the sample workbook | `backend/marksheets/views.py` |
 
-Subject names and student ID headings can't contain commas, because commas separate
-the items. Keep your real logo and signature outside this folder so they are never
-committed.
+The signature in this repository is a sample. Never commit a real one.
 
 ---
 
@@ -316,12 +310,14 @@ sample file.
 
 ### Marksheets
 
-An `.xlsx` workbook with a sheet named `Marks`. With the default settings:
+An `.xlsx` workbook with a sheet named `Marks`:
 
-| Student Name | Roll Number | Email | English | Mathematics | Science | Social Studies | Computer Science |
+| Student Name | APU Number | Email | Introduction to Database | Digital Thinking and Innovation | Introduction to Networking | Python Programming | System Software and Computing Concepts |
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| Asha Sample | S001 | asha@example.com | 22 | 20 | 18 | 24 | 21 |
+| Asha Sharma | NP071701 | asha@example.com | 22 | 20 | 18 | 24 | 21 |
 
+- The student ID column can also be named `APU Roll No` or `APU Roll Number`.
+- Marks go from 0 to 30, and the pass mark is 16 in each subject.
 - `Semester`, `Intake` and `Result` columns are optional.
 - Use `AB` for an absent student. A blank mark is shown as `MISSING`.
 - If `Result` is blank, the student passes only by reaching the pass mark in every
@@ -391,8 +387,6 @@ GET  /api/marksheets/<id>/status/
 GET  /api/marksheets/<id>/download-log/
 GET  /api/marksheets/<id>/download-pdfs/
 ```
-
-The API and database call the student ID `apu_number`, whatever heading you choose.
 
 </details>
 

@@ -3,7 +3,6 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 import pandas as pd
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
@@ -13,6 +12,17 @@ from notices.services.template_renderer import normalize_variable_name
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
 MAX_ROWS = 500
+PASS_MARK = 16
+DEFAULT_SEMESTER = "1"
+DEFAULT_INTAKE = "Spring 2025"
+SUBJECT_COLUMNS = [
+    "Introduction to Database",
+    "Digital Thinking and Innovation",
+    "Introduction to Networking",
+    "Python Programming",
+    "System Software and Computing Concepts",
+]
+APU_ALIASES = {"apu number", "apu roll no", "apu roll number"}
 
 
 class MarksheetValidationError(ValueError):
@@ -73,8 +83,8 @@ def _normalize_mark(value):
         number = float(text)
     except ValueError:
         return text, None, "Mark must be a number, AB, or blank."
-    if number < 0 or number > settings.MARKSHEET_MAX_MARK:
-        return text, number, f"Mark must be between 0 and {settings.MARKSHEET_MAX_MARK}."
+    if number < 0 or number > 30:
+        return text, number, "Mark must be between 0 and 30."
     display = str(int(number)) if number.is_integer() else str(number)
     return display, number, ""
 
@@ -84,7 +94,7 @@ def _result_for(subjects, supplied_result):
         return supplied_result
     if any(subject["mark"] in {"AB", "MISSING"} for subject in subjects):
         return "AB"
-    return "Pass" if all(subject["numeric_mark"] >= settings.MARKSHEET_PASS_MARK for subject in subjects) else "Fail"
+    return "Pass" if all(subject["numeric_mark"] >= PASS_MARK for subject in subjects) else "Fail"
 
 
 def _display_total(total):
@@ -113,19 +123,13 @@ def read_marksheets(uploaded_file):
     if len(set(columns)) != len(columns):
         raise MarksheetValidationError("Column names must be unique after spaces and letter case are normalized.")
 
-    id_headings = settings.MARKSHEET_STUDENT_ID_COLUMNS
-    id_label = id_headings[0]
-    id_variable = normalize_variable_name(id_label)
-    id_aliases = {normalize_variable_name(heading) for heading in id_headings}
-    subject_names = settings.MARKSHEET_SUBJECTS
-
-    apu_columns = [column for column in columns if column in id_aliases]
+    apu_columns = [column for column in columns if column in APU_ALIASES]
     required = {"student name", "email"}
     missing = sorted(required - set(columns))
     if len(apu_columns) != 1:
-        missing.append(" or ".join(id_headings))
-    subject_keys = [normalize_variable_name(subject) for subject in subject_names]
-    missing.extend(subject for subject, key in zip(subject_names, subject_keys) if key not in columns)
+        missing.append("APU Number (or APU Roll No)")
+    subject_keys = [normalize_variable_name(subject) for subject in SUBJECT_COLUMNS]
+    missing.extend(subject for subject, key in zip(SUBJECT_COLUMNS, subject_keys) if key not in columns)
     if missing:
         raise MarksheetValidationError(f"Missing required marksheet columns: {', '.join(missing)}.")
     if frame.empty:
@@ -148,16 +152,16 @@ def read_marksheets(uploaded_file):
         apu_number = values.get(apu_column, "")
         email = values.get("email", "").lower()
         values["email"] = email
-        values[id_variable] = apu_number
+        values["apu number"] = apu_number
         values["student name"] = student_name
 
         errors = []
         if not student_name:
             errors.append("Missing student name.")
         if not apu_number:
-            errors.append(f"Missing {id_label}.")
+            errors.append("Missing APU number.")
         elif apu_number in seen_apu_numbers:
-            errors.append(f"Duplicate {id_label}.")
+            errors.append("Duplicate APU number.")
 
         try:
             validate_email(email)
@@ -165,14 +169,14 @@ def read_marksheets(uploaded_file):
             errors.append("Invalid email address.")
 
         subjects = []
-        for subject_name, subject_key in zip(subject_names, subject_keys):
+        for subject_name, subject_key in zip(SUBJECT_COLUMNS, subject_keys):
             mark, numeric_mark, mark_error = _normalize_mark(record.get(subject_key))
             subjects.append({"name": subject_name, "mark": mark, "numeric_mark": numeric_mark})
             if mark_error:
                 errors.append(f"{subject_name}: {mark_error}")
 
-        semester = values.get("semester") or settings.MARKSHEET_DEFAULT_SEMESTER
-        intake = values.get("intake") or settings.MARKSHEET_DEFAULT_INTAKE
+        semester = values.get("semester") or DEFAULT_SEMESTER
+        intake = values.get("intake") or DEFAULT_INTAKE
         total = sum(subject["numeric_mark"] or 0 for subject in subjects)
         total_display = _display_total(float(total))
         result = _result_for(subjects, values.get("result", ""))
@@ -225,7 +229,7 @@ def read_marksheets(uploaded_file):
         raise MarksheetValidationError("The marksheet file does not contain any student rows.")
 
     available_columns = list(columns)
-    for extra in (id_variable, "semester", "intake", "total", "calculated result"):
+    for extra in ("apu number", "semester", "intake", "total", "calculated result"):
         if extra not in available_columns:
             available_columns.append(extra)
     return ParsedMarksheets(rows=rows, columns=available_columns)

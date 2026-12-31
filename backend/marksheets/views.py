@@ -3,7 +3,6 @@ import logging
 from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from django.conf import settings
 from django.http import HttpResponse
 from openpyxl import Workbook
 from rest_framework import status
@@ -33,7 +32,7 @@ from .services.email_sender import (
     send_batch,
 )
 from .services.excel_reader import MarksheetValidationError, read_marksheets
-from .services.pdf_generator import pdf_runtime_error, preview_branding
+from .services.pdf_generator import pdf_runtime_error
 from .services.document_store import prepare_batch_marksheets
 
 
@@ -105,7 +104,6 @@ def _preview_payload(serializer, parsed, used_variables, batch=None):
     if batch is not None:
         prepared_logs = {log.row_number: log for log in batch.logs.all()}
     payload = {
-        "branding": preview_branding(),
         "sender_email": serializer.validated_data["sender_email"],
         "subject": serializer.validated_data["subject"],
         "message": serializer.validated_data["message"],
@@ -160,26 +158,33 @@ class DownloadMarksheetDemoView(APIView):
         workbook = Workbook()
         sheet = workbook.active
         sheet.title = "Marks"
-        subjects = settings.MARKSHEET_SUBJECTS
         sheet.append(
             [
                 "Student Name",
-                settings.MARKSHEET_STUDENT_ID_COLUMNS[0],
+                "APU Number",
                 "Email",
                 "Semester",
                 "Intake",
-                *subjects,
+                "Introduction to Database",
+                "Digital Thinking and Innovation",
+                "Introduction to Networking",
+                "Python Programming",
+                "System Software and Computing Concepts",
                 "Result",
             ]
         )
         sheet.append(
             [
-                "Asha Sample",
-                "S001",
+                "Asha Sharma",
+                "NP071701",
                 "asha@example.com",
-                settings.MARKSHEET_DEFAULT_SEMESTER,
-                settings.MARKSHEET_DEFAULT_INTAKE,
-                *[settings.MARKSHEET_PASS_MARK] * len(subjects),
+                "1",
+                "Spring 2025",
+                22,
+                20,
+                18,
+                24,
+                21,
                 "",
             ]
         )

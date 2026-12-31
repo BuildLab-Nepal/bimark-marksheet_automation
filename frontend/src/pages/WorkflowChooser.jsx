@@ -7,7 +7,7 @@ export default function WorkflowChooser({ user, onChoose, onLogout }) {
       <header className="topbar">
         <div className="brand-row">
           <span className="small-brand-mark"><Mail aria-hidden="true" /></span>
-          <div><strong>biimark</strong><span>Bulk communication tools</span></div>
+          <div><strong>College Mail Center</strong><span>Bulk communication tools</span></div>
         </div>
         <div className="staff-row">
           <span>Signed in as <strong>{user.first_name || user.username}</strong></span>

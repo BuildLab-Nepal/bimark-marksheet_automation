@@ -11,7 +11,7 @@ const emptyForm = {
   appPassword: "",
   subject: "Mid Term Result Marksheet - {{ student name }}",
   message: "Dear {{ student name }},\n\nPlease find attached your Mid Term Result Marksheet for Semester {{ semester }}, Intake {{ intake }}.",
-  signature: "Best regards,\nExamination Department",
+  signature: "Best regards,\nTechspire College",
 };
 
 

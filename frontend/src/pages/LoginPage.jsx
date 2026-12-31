@@ -30,7 +30,7 @@ export default function LoginPage({ onLogin }) {
       <section className="login-card" aria-labelledby="login-title">
         <div className="brand-mark"><GraduationCap aria-hidden="true" /></div>
         <p className="eyebrow">School staff portal</p>
-        <h1 id="login-title">biimark</h1>
+        <h1 id="login-title">College Mail Center</h1>
         <p className="intro">Sign in to send personalized notices or generated student marksheets.</p>
 
         {error && <div className="alert alert-error" role="alert">{error}</div>}

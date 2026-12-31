@@ -46,7 +46,7 @@ class NoticeApiTests(APITestCase):
 
     def payload(self, emails=None, **overrides):
         data = {
-            "sender_email": "school.notice@example.com",
+            "sender_email": "school.notice@gmail.com",
             "app_password": "abcd efgh ijkl mnop",
             "subject": "School notice",
             "message": "School is closed tomorrow.",
@@ -293,7 +293,7 @@ class NoticeApiTests(APITestCase):
     def test_status_and_download_are_limited_to_batch_owner(self):
         batch = MailBatch.objects.create(
             created_by=self.staff,
-            sender_email="sender@example.com",
+            sender_email="school@gmail.com",
             subject="Notice",
             message="Message",
             total_count=1,

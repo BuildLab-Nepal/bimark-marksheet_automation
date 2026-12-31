@@ -8,7 +8,7 @@ test("renders the delivered message and recipient verification statuses", () => 
   const html = renderToStaticMarkup(
     <NoticePreview
       preview={{
-        sender_email: "school@example.com",
+        sender_email: "school@gmail.com",
         subject: "Result for {{ name }}",
         message: "Hello {{ name }}, your math mark is {{ math marks }}.",
         signature: "Regards, {{ class }} teacher",

@@ -35,8 +35,8 @@ class DownloadNoticeDemoView(APIView):
         sheet = workbook.active
         sheet.title = "Recipients"
         sheet.append(["email", "name", "class", "section"])
-        sheet.append(["asha@example.com", "Asha Sample", "BSc IT", "A"])
-        sheet.append(["bikash@example.com", "Bikash Sample", "BSc IT", "B"])
+        sheet.append(["asha@example.com", "Asha Sharma", "BSc IT", "A"])
+        sheet.append(["bikash@example.com", "Bikash Rai", "BSc IT", "B"])
         output = BytesIO()
         workbook.save(output)
         response = HttpResponse(
